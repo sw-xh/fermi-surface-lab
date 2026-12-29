@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>费米面实验台</title>
+<meta name="description" content="可以动手调的费米面模拟器。用紧束缚模型和格林函数，在浏览器里实时算出二维材料的费米面、能带、态密度、谱线和 STM 干涉图。可以选铜基、镍基、NbSe₂、石墨烯，调跳跃、电子数、散射、能隙和超晶格。深青色图面配亮粉色费米线。又名 Fermi surface explorer、tight-binding ARPES simulator。">
+<meta property="og:title" content="费米面实验台">
+<meta property="og:description" content="选一种材料，动一动参数，看电子在动量空间里的那条线怎样变。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sw-xh.github.io/fermi-surface-lab/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2306222e'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23ff2e7e' stroke-width='3'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#04161e);--ink:light-dark(#06222e,#e3f3f8);--soft:light-dark(#3b5a67,#9dbcc8);--line:light-dark(#9cc3d1,#24485a);--card:light-dark(#f4fbfd,#0a2a38);--hot:light-dark(#d10e5c,#ff5c98)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
+header{padding:14px 16px 10px}h1{font-size:28px;line-height:1.1;margin:0 0 6px}header p{margin:0;color:var(--soft);font-size:15px}
+h2{font-size:18px;margin:0 0 8px}p{margin:0 0 10px;max-width:44em}a{color:inherit}
+#figs{background:#06222e;color:#e3f3f8;position:sticky;top:0;z-index:2}
+.fig{position:relative;margin:auto}.fig canvas{display:block;width:100%;height:min(94vw,42vh);touch-action:pan-y}
+#fsb canvas{cursor:crosshair}
+.tabs{display:flex;overflow-x:auto;scrollbar-width:none}.tabs button{flex:1 0 auto;min-height:44px;padding:0 9px;border:0;border-bottom:3px solid transparent;background:none;color:#a9cad6;font:inherit;font-size:15px;cursor:pointer}
+.tabs button[aria-pressed=true]{color:#fff;border-color:#ff2e7e;font-weight:600}
+#say{padding:0 16px 8px;margin:0;font-size:14px;line-height:1.5;max-width:none;color:#c6dfe8}
+#ctl{padding:16px;display:grid;gap:22px;align-content:start}
+fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:17px;padding:0;margin-bottom:6px}
+.r{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;font-size:15px}.r output{font-variant-numeric:tabular-nums;font-weight:600}.r input{grid-column:1/-1}
+input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--hot)}
+.h{font-size:14px;line-height:1.5;color:var(--soft);margin:0 0 8px}
+select,.chips button{min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 12px}
+select{width:100%;margin-bottom:8px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{font-size:15px;cursor:pointer;text-align:left}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ck{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}.ck input{width:20px;height:20px;accent-color:var(--hot);margin:0}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+:is(button,input,select,summary,canvas):focus-visible{outline:3px solid #ff2e7e;outline-offset:2px}
+#notes{padding:24px 16px 48px;border-top:1px solid var(--line);display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}#notes p{font-size:15px}
+@media(max-width:759px){#figs:not([data-v=fs]) #fsb,#figs[data-v=fs] #sdb{display:none}}
+@media(min-width:760px){
+#app{display:grid;grid-template-columns:minmax(0,1fr) 330px;align-items:start}
+#figs{height:100vh;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr) auto;overflow:hidden}
+.fig{width:100%;height:100%}.fig canvas{height:100%}#tabs{order:0}#fsb{order:-1}#sdb{order:1}#say{order:2;padding-top:6px}[data-t=fs]{display:none}
+}
+@media(min-width:1150px){#app{grid-template-columns:minmax(0,1fr) 380px}#figs{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr)}#tabs{grid-column:2;grid-row:1}#fsb{grid-column:1;grid-row:1/3}#sdb{grid-column:2;grid-row:2}#say{grid-column:1/-1;grid-row:3;font-size:15px}}
+</style>
+</head>
+<body>
+<noscript><p style="margin:0;padding:16px;max-width:none;background:#d10e5c;color:#fff;font-size:17px">这里的图要靠脚本画出来，现在脚本没有运行，所以看上去是空的。请用浏览器（Safari、Chrome、Edge 等）打开这个网页，并允许运行 JavaScript。</p></noscript>
+<div id="app">
+<div id="figs" data-v="fs">
+<div class="fig" id="fsb"><canvas id="fs" role="img" aria-label="动量空间里的谱强度和费米线"></canvas></div>
+<div class="tabs" id="tabs"><button data-t="fs">费米面</button><button data-t="band">能带</button><button data-t="dos">态密度</button><button data-t="line">谱线</button><button data-t="stm">STM</button></div>
+<div class="fig" id="sdb"><canvas id="sd" role="img" aria-label="第二张图"></canvas></div>
+<p id="say" aria-live="polite"></p>
+</div>
+<div>
+<header><h1>费米面实验台</h1><p>选一种材料，动一动参数，看电子在动量空间里的那条线怎样变。</p></header>
+<div id="ctl">
+<fieldset><legend>先试这几个</legend><div class="chips" id="tries"></div></fieldset>
+<fieldset><legend>材料</legend><select id="mat" aria-label="材料"></select><p class="h" id="src"></p></fieldset>
+<fieldset id="g-band"><legend>能带和电子数</legend></fieldset>
+<fieldset id="g-sc"><legend>散射</legend></fieldset>
+<fieldset id="g-gap"><legend>超导能隙</legend></fieldset>
+<fieldset id="g-sl"><legend>超晶格</legend><select id="sl" aria-label="超晶格的图案"></select></fieldset>
+<fieldset id="g-stm"><legend>STM</legend></fieldset>
+<fieldset id="g-see"><legend>看哪里</legend></fieldset>
+<details><summary>颜色</summary><select id="pal" aria-label="配色"><option value="ice">冰蓝</option><option value="heat">暗红到亮黄</option><option value="gray">灰度</option></select><div id="g-col"></div></details>
+<div class="chips"><button id="reset">全部恢复默认</button></div>
+</div></div></div>
+<section id="notes">
+<div><h2>图上是什么</h2><p>亮度是谱函数 A(k, ω)：动量为 k 的电子，在能量 ω 上出现的强度。ARPES（角分辨光电子能谱）测的主要就是它。</p><p>粉线是 ε(k) = μ，也就是没有散射、能隙和超晶格时的费米线。白色虚线是第一布里渊区。</p></div>
+<div><h2>怎样算出来</h2><p>能带用紧束缚模型：电子在格点之间跳，每种距离给一个跳跃 t。费米能级 μ 由电子数定。散射放进自能 Σ(ω)，虚部是设定的，实部由因果关系（Kramers–Kronig）算出，不能另外调。</p><p>超晶格里每个大格子有一个格点的能量改变 U，能隙按 BCS，两者都精确解出。</p></div>
+<div><h2>没有准粒子也有费米面</h2><p>费米面看的是 ω = 0：在那里 G⁻¹ 变号的线。准粒子看的是离开 ω = 0 以后，激发的宽度比它的能量小多少。这是两件事。</p><p>把散射指数 α 从 2 调到 1，准粒子重量 Z 会随能量降到零，但散射在 ω = 0 也同时消失，所以温度趋于零、没有杂质时，线仍然是清楚的。</p><p>这里 Σ 只随能量变，与动量无关，所以费米线围住的面积保持不变。这是模型的设定，不是这个程序证明出来的。</p></div>
+<div><h2>没有算什么</h2><p>没有从电子间的排斥推出散射，α 和强度是手动给的。没有光电子的矩阵元，所以亮度分布不能直接和实验比，线的位置可以。STM 只放一个杂质，不含超晶格。μ 按零温计算。</p><p>铜基的跳跃参数已经拟合过实验，再加散射，能带会再变窄一次。Bi2212 只画一条带，没有双层分裂。</p></div>
+</section>
+<script id="core">
+const P=(()=>{
+const PI=Math.PI,Q3=Math.sqrt(3),c=Math.cos,KB=.08617,WC=500; // 能量单位 meV
+const A5='https://arxiv.org/abs/cond-mat/0503064';
+const nb=a=>(x,y)=>{const u=x/2,v=Q3*y/2;return a[0]+a[1]*(2*c(u)*c(v)+c(2*u))+a[2]*(2*c(3*u)*c(v)+c(2*v))+a[3]*(2*c(2*u)*c(2*v)+c(4*u))+a[4]*(c(u)*c(3*v)+c(5*u)*c(v)+c(4*u)*c(2*v))+a[5]*(2*c(3*u)*c(3*v)+c(6*u))};
+const MAT={
+bi:{l:'Bi2212（铜基，空穴型）',lat:'sq',t:126,r:[-36/126,15/126,3/126],n:.83,w:300,s:'紧束缚参数拟合自实验：Markiewicz 等 2005',u:A5},
+lsco:{l:'LSCO（铜基，空穴型）',lat:'sq',t:250,r:[-.1,.08,.22],n:.85,w:500,s:'紧束缚参数拟合自实验：Markiewicz 等 2005',u:A5},
+ncco:{l:'NCCO（铜基，电子型）',lat:'sq',t:230,r:[-55/230,35/230,-30/230],n:1.15,w:500,s:'紧束缚参数拟合自实验：Markiewicz 等 2005',u:A5},
+ni:{l:'NdNiO₂（无限层镍基）',lat:'sq',t:395,r:[-.25,.12,0],n:.8,w:800,s:'单带模型，不含稀土的口袋：arXiv 2312.08260',u:'https://arxiv.org/abs/2312.08260'},
+nbse:{l:'2H-NbSe₂（两条带）',lat:'hx',fix:[nb([10.9,86.8,139.9,29.6,3.5,3.3]),nb([203,46,257.5,4.4,-15,6])],w:400,s:'两条 Nb 带的拟合参数，不含层间耦合：arXiv 1903.09663 补充材料',u:'https://arxiv.org/abs/1903.09663'},
+gr:{l:'石墨烯',lat:'hc',t:2700,r:[0],n:2.1,w:3000,s:'只跳最近邻，t 取常用值 2.7 eV。n = 2 时费米面缩成点'},
+sq:{l:'自己搭：正方格子',lat:'sq',t:300,r:[0,0,0],n:.9,w:800,s:'从最近邻跳跃开始，自己加远的跳跃'},
+hx:{l:'自己搭：三角格子',lat:'hx',t:300,r:[0,0],n:.9,w:800,s:'从最近邻跳跃开始，自己加远的跳跃'}};
+const SL={sq:[['none','无',[[0,0]]],['q2','棋盘 √2×√2',[[0,0],[.5,.5]]],['s2','条纹 2×1',[[0,0],[.5,0]]],['s4','条纹 4×1',[[0,0],[.25,0],[.5,0],[.75,0]]],['p2','2×2',[[0,0],[.5,0],[0,.5],[.5,.5]]]],
+hx:[['none','无',[[0,0]]],['r3','√3×√3',[[0,0],[1/3,1/3],[2/3,2/3]]],['p2','2×2',[[0,0],[.5,0],[0,.5],[.5,.5]]],['p3','3×3（NbSe₂ 的密度波）',[0,1,2].flatMap(i=>[0,1,2].map(j=>[i/3,j/3]))]]};
+const hex=S=>MAT[S.mat].lat!=='sq';
+// 晶体坐标 (u,v) → k：k·a1 = 2πu，k·a2 = 2πv
+const toK=(h,u,v)=>{const p=2*PI*u,q=2*PI*v;return h?[p,(q-p/2)*2/Q3]:[p,q]};
+function bands(S){const m=MAT[S.mat];if(m.fix)return m.fix;const t=S.t,a=S.t1*t,b=S.t2*t,d=S.t3*t;
+ if(m.lat==='sq')return[(x,y)=>{const X=c(x),Y=c(y),X2=2*X*X-1,Y2=2*Y*Y-1;return-2*t*(X+Y)-4*a*X*Y-2*b*(X2+Y2)-2*d*(X2*Y+Y2*X)}];
+ if(m.lat==='hx')return[(x,y)=>{const u=x/2,v=Q3*y/2;return-2*t*(c(x)+2*c(u)*c(v))-2*a*(c(2*v)+2*c(3*u)*c(v))-2*b*(c(2*x)+2*c(x)*c(2*v))}];
+ const f=(x,y)=>Math.max(0,3+2*c(x)+4*c(x/2)*c(Q3*y/2));return[(x,y)=>{const g=f(x,y);return-t*Math.sqrt(g)-a*(g-3)},(x,y)=>{const g=f(x,y);return t*Math.sqrt(g)-a*(g-3)}]}
+const qs=S=>{const m=MAT[S.mat],l=SL[m.lat];if(!l||S.U===0)return[[0,0]];return(l.find(a=>a[0]===S.sl)||l[0])[2].map(([u,v])=>toK(hex(S),u,v))};
+const gap=S=>S.D?(S.gs==='d'&&!hex(S)?(x,y)=>S.D*(c(x)-c(y))/2:()=>S.D):null;
+// 化学势：秩一微扰 H = diag(ε_m) + V·11ᵀ，μ 以下的本征值个数由行列式的符号精确给出
+function counter(S){const B=bands(S),Q=qs(S),M=Q.length,h=hex(S),N=M>1?96:240,E=[];for(const f of B)for(let i=0;i<N;i++)for(let j=0;j<N;j++){const k=toK(h,(i+.5)/N,(j+.5)/N);for(const q of Q)E.push(f(k[0]+q[0],k[1]+q[1]))}
+ const a=Float64Array.from(E),V=M>1?S.U/M:0,tot=a.length/B.length;if(M===1){a.sort();return{nb:B.length,of:mu=>{let l=0,r=a.length;while(l<r){const k=(l+r)>>1;a[k]<mu?l=k+1:r=k}return 2*l/tot},mu:n=>{const i=Math.max(0,Math.min(a.length-1,Math.round(n/2*tot)));return i?(a[i]+a[i-1])/2:a[0]}}}
+ const of=mu=>{let n=0;for(let i=0;i<a.length;i+=M){let s=0;for(let m=0;m<M;m++){const d=mu-a[i+m];if(d>0)n++;s+=1/(d||1e-9)}if(1-V*s<0)n-=Math.sign(V)}return 2*n/tot};
+ return{nb:B.length,of,mu:n=>{let l=Infinity,r=-Infinity;for(const e of a){if(e<l)l=e;if(e>r)r=e}l-=Math.abs(S.U)+1;r+=Math.abs(S.U)+1;for(let i=0;i<34;i++){const m=(l+r)/2;of(m)<n?l=m:r=m}return(l+r)/2}}}
+// 自能：Σ″ = −g·ωc·(x/ωc)^α，x = √(ω²+(πT)²)，超过 ωc 后按 1/x² 衰减；Σ′ 由 Kramers–Kronig
+function sigma(g,al,T,s=.01){if(!g)return()=>[0,0];const th=(PI*KB*T)**2,F=w=>{const x=Math.sqrt(w*w+th)/WC;return-g*WC*(x<1?x**al:1/(x*x))},n=360,L=4e4,h=Math.asinh(L/s)/n,nu=[],wt=[],Sv=[];for(let i=-n;i<=n;i++){const u=i*h,v=s*Math.sinh(u);nu.push(v);wt.push(s*Math.cosh(u)*h*(Math.abs(i)===n?.5:1));Sv.push(F(v))}
+ const re=new Float64Array(2*n);for(let j=0;j<2*n;j++){const w=s*Math.sinh((j-n+.5)*h),f=F(w);let t=0;for(let i=0;i<=2*n;i++)t+=wt[i]*(Sv[i]-f)/(nu[i]-w);re[j]=(t+f*Math.log((L-w)/(L+w)))/PI}
+ return w=>{const z=Math.max(0,Math.min(2*n-1.001,Math.asinh(w/s)/h+n-.5)),i=z|0,f=z-i;return[re[i]*(1-f)+re[i+1]*f,F(w)]}}
+const z0=(g,al)=>al>1?1/(1+2*g/PI*(1/(al-1)+1/3)):g?0:1;
+// 谱函数 −Im G₀₀/π。e,d：各折叠动量上的 ε−μ 和 Δ；w̃ = wr+i·wi；V：折叠耦合
+function spec(M,e,d,wr,wi,V){let sr=0,si=0,ar=0,ai=0,br=0,bi=0,hr=0,hi=0,fr=0,fi=0;const w2=wr*wr-wi*wi,wd=2*wr*wi;
+ for(let m=0;m<M;m++){const E=e[m],D=d?d[m]:0;let g1r,g1i,g2r=0,g2i=0,g3r=0,g3i=0;if(!d){const a=wr-E,k=1/(a*a+wi*wi);g1r=a*k;g1i=-wi*k}else{const dr=w2-E*E-D*D,k=1/(dr*dr+wd*wd),ir=dr*k,ii=-wd*k,a=wr+E,b=wr-E;g1r=a*ir-wi*ii;g1i=a*ii+wi*ir;g2r=D*ir;g2i=D*ii;g3r=b*ir-wi*ii;g3i=b*ii+wi*ir}
+  if(m===0){ar=g1r;ai=g1i;br=g2r;bi=g2i}if(M>1){sr+=g1r;si+=g1i;hr+=g2r;hi+=g2i;fr+=g3r;fi+=g3i}}
+ if(M===1||!V)return-ai/PI;return-(ai+tm(ar,ai,br,bi,sr,si,hr,hi,fr,fi,V))/PI}
+// Im[(g T g)₁₁]，T = (τ₃/V − S)⁻¹
+function tm(ar,ai,br,bi,sr,si,hr,hi,fr,fi,V){const xr=1/V-sr,xi=-si,yr=-hr,yi=-hi,zr=-1/V-fr,zi=-fi,dr=xr*zr-xi*zi-(yr*yr-yi*yi),di=xr*zi+xi*zr-2*yr*yi,k=1/(dr*dr+di*di),pr=dr*k,pi=-di*k;
+ const t1r=zr*pr-zi*pi,t1i=zr*pi+zi*pr,t2r=-(yr*pr-yi*pi),t2i=-(yr*pi+yi*pr),t3r=xr*pr-xi*pi,t3i=xr*pi+xi*pr;
+ const im=(ur,ui,vr,vi,tr,ti)=>(ur*vr-ui*vi)*ti+(ur*vi+ui*vr)*tr;return im(ar,ai,ar,ai,t1r,t1i)+2*im(ar,ai,br,bi,t2r,t2i)+im(br,bi,br,bi,t3r,t3i)}
+function fft(re,im,n,inv){const f=(o,st)=>{for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){const a=o+i*st,q=o+j*st;let t=re[a];re[a]=re[q];re[q]=t;t=im[a];im[a]=im[q];im[q]=t}}for(let l=2;l<=n;l<<=1){const an=(inv?2:-2)*PI/l,H=l>>1;for(let k=0;k<H;k++){const C=c(an*k),Z=Math.sin(an*k);for(let i=k;i<n;i+=l){const a=o+i*st,q=o+(i+H)*st,x=re[q]*C-im[q]*Z,y=re[q]*Z+im[q]*C;re[q]=re[a]-x;im[q]=im[a]-y;re[a]+=x;im[a]+=y}}}};for(let i=0;i<n;i++)f(i*n,1);for(let i=0;i<n;i++)f(i,n)}
+// 单个点状杂质周围的态密度变化 δρ(r)，N×N 格点
+function qpi(S,mu,sg,N=256){const f=bands(S)[0],D=gap(S),h=hex(S),z=sg(S.E),wr=S.E-z[0],wi=Math.max(S.G0,10)-z[1],n2=N*N,A=[0,1,2,3,4,5].map(()=>new Float64Array(n2));
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){const k=toK(h,i/N,j/N),e=f(k[0],k[1])-mu,d=D?D(k[0],k[1]):0,dr=wr*wr-wi*wi-e*e-d*d,di=2*wr*wi,q=1/(dr*dr+di*di)/n2,ir=dr*q,ii=-di*q,o=i*N+j;A[0][o]=(wr+e)*ir-wi*ii;A[1][o]=(wr+e)*ii+wi*ir;A[2][o]=d*ir;A[3][o]=d*ii;A[4][0]+=(wr-e)*ir-wi*ii;A[5][0]+=(wr-e)*ii+wi*ir}
+ fft(A[0],A[1],N,1);if(D)fft(A[2],A[3],N,1);const [a,b,p,q]=A,o=new Float64Array(n2);if(S.Ui)for(let i=0;i<n2;i++)o[i]=-tm(a[i],b[i],p[i],q[i],a[0],b[0],p[0],q[0],A[4][0],A[5][0],S.Ui)/PI;return{d:o,N,rho0:-b[0]/PI}}
+return{PI,Q3,KB,WC,MAT,SL,hex,toK,bands,qs,gap,counter,sigma,z0,spec,fft,qpi}})();
+</script>
+<script>
+{
+const {PI,Q3,KB,MAT,SL}=P,$=i=>document.getElementById(i),KEY='fs-lab-1';
+const mv=v=>`${v} meV`.replace('-','−'),f2=v=>(+v).toFixed(2).replace('-','−');
+// id, 组, 名字, 最小, 最大, 步长, 默认, 显示, 说明
+const CT=[
+['t','g-band','最近邻跳跃 t',50,3000,1,126,mv],['t1','g-band','次近邻 t′/t',-.6,.6,.01,-.29,f2],['t2','g-band','第三近邻 t″/t',-.4,.4,.01,.12,f2],['t3','g-band','更远 t‴/t',-.3,.3,.01,.02,f2],['n','g-band','每个原胞的电子数 n',.04,1.96,.01,.83,f2],
+['G0','g-sc','杂质散射 Γ₀',5,100,1,10,mv,'与能量无关，让线整体变宽。'],['g','g-sc','电子间散射的强度',0,1,.01,.2,f2],['al','g-sc','散射指数 α',.5,2,.01,2,f2,'散射 ∝ (能量)^α。2：普通金属（费米液体）；1：奇异金属；0.67：量子临界点附近。'],['T','g-sc','温度 T',1,300,1,20,v=>v+' K','通过电子间散射让线变宽，也让费米能级处的占据变模糊。'],
+['D','g-gap','能隙 Δ',0,100,1,0,mv],
+['U','g-sl','每个大格子里一个格点的能量改变 U',-1000,1000,10,300,mv],
+['Ui','g-stm','杂质的强度',-1000,1000,10,300,mv],
+['E','g-see','切面的能量（0 是费米能级）',-500,500,1,0,mv],['W','g-see','第二张图的能量范围 ±',20,3000,10,300,mv],
+['lo','g-col','亮度下限',0,60,1,0,v=>v+'%'],['hi','g-col','亮度上限',10,150,1,100,v=>v+'%']];
+const CK=[['ext','g-see','铺开看，超出第一布里渊区'],['ov','g-see','画出费米线'],['occ','g-see','能带图只看被占据的部分（像 ARPES）'],['ft','g-stm','看傅里叶变换（QPI）']];
+const DEF={mat:'bi',sl:'none',gs:'d',pal:'ice',v:'fs',ext:false,ov:true,occ:false,ft:false,px:null,py:null};for(const a of CT)DEF[a[0]]=a[6];
+let S={...DEF};try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in o)if(k in DEF&&(DEF[k]===null||typeof o[k]===typeof DEF[k]))S[k]=o[k];if(!MAT[S.mat])S.mat='bi'}catch{}
+for(const [id,g,l,a,b,s,,f,h] of CT)$(g).insertAdjacentHTML('beforeend',`<div class="r" id="r-${id}"><label for="${id}">${l}</label><output id="o-${id}" for="${id}"></output><input type="range" id="${id}" min="${a}" max="${b}" step="${s}"></div>${h?`<p class="h">${h}</p>`:''}`);
+for(const [id,g,l] of CK)$(g).insertAdjacentHTML('beforeend',`<label class="ck"><input type="checkbox" id="${id}">${l}</label>`);
+$('g-gap').insertAdjacentHTML('beforeend','<div class="chips" id="gs"><button data-g="d">d 波：沿对角线为零</button><button data-g="s">s 波：处处相同</button></div>');
+$('mat').innerHTML=Object.entries(MAT).map(([k,m])=>`<option value="${k}">${m.l}</option>`).join('');
+function preset(k){const m=MAT[k];S.mat=k;if(!m.fix){S.t=m.t;[S.t1,S.t2,S.t3]=[0,1,2].map(i=>m.r[i]||0);S.n=m.n}S.W=m.w;S.E=0;S.sl='none';S.D=0;S.px=S.py=null;if(m.fix)S.n=+P.counter(S).of(0).toFixed(2)}
+const base=k=>{const v=S.v;S={...DEF,v};preset(k)};
+const TRY=[
+['没有准粒子，线还在',()=>{base('bi');Object.assign(S,{al:1,g:.9,G0:5,T:1,v:'line'})},'上：动量方向仍是一个尖峰。下：准粒子重量 Z 随能量一直往下掉。把 α 调回 2，它就停住。'],
+['费米面翻面',()=>{base('bi');const a=P.counter(S),e=P.bands(S)[0](PI,0);S.n=Math.max(.04,+(a.of(e)-.04).toFixed(2));S.W=150;S.v='dos'},'电子数减到这里，费米面从围住角上变成围住中心。慢慢加大 n，态密度的尖峰经过零点时，线就翻回去。'],
+['d 波能隙只留四个点',()=>{base('bi');Object.assign(S,{D:40,G0:5,T:5,W:120,v:'band'})},'整条费米线都开了能隙，只有对角线上的四个点没有。移动切面的能量，点会长成香蕉形。'],
+['棋盘把线切成口袋',()=>{base('ncco');Object.assign(S,{sl:'q2',U:400,ext:true,v:'band'})},'周期变大，能带折叠。原来的线和它的影子相交的地方打开能隙，剩下小口袋。'],
+['石墨烯的狄拉克点',()=>{base('gr');Object.assign(S,{n:2,G0:40,g:0,v:'band'})},'n = 2 时费米面缩成角上的点。加减电子，点长成圆，再长成三角形。']];
+$('tries').innerHTML=TRY.map((t,i)=>`<button data-i="${i}">${t[0]}</button>`).join('');let tip='点一下左边或上面的费米面，可以选一个动量，在“谱线”里看它。';
+// ---------- 计算缓存 ----------
+let ck='',cnt,mu=0,sk='',sg,sg0,gk='',GR,NG=200,FL=[],stmk='',stm;
+const kp=()=>[S.mat,S.t,S.t1,S.t2,S.t3,S.sl,S.sl==='none'?0:S.U].join();
+const R=()=>(P.hex(S)?4*PI/3:PI)*(S.ext?1.65:1.04);
+function prep(){const a=kp();if(a!==ck){ck=a;cnt=P.counter(S)}mu=cnt.mu(S.n);const b=[S.g,S.al,S.T].join();if(b!==sk){sk=b;sg=P.sigma(S.g,S.al,S.T);sg0=P.sigma(S.g,S.al,0,1e-5)}
+ const g=[a,S.ext].join();if(g!==gk){gk=g;const Q=P.qs(S),r=R(),n=NG+1;GR=P.bands(S).map(f=>Q.map(q=>{const o=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++)o[j*n+i]=f(-r+2*r*i/NG+q[0],r-2*r*j/NG+q[1]);return o}))}}
+const wt=(w,s=sg)=>{const z=s(w);return[w-z[0],S.G0-z[1]]};
+const inHex=(x,y)=>{const r=4*PI/3;x=Math.abs(x)/r;y=Math.abs(y)/r;return y<=Q3/2&&Q3*x+y<=Q3},inBZ=(x,y)=>P.hex(S)?inHex(x,y):Math.abs(x)<=PI&&Math.abs(y)<=PI;
+const Ak=(x,y,wr,wi)=>{const Q=P.qs(S),D=P.gap(S),M=Q.length,V=S.sl==='none'?0:S.U/M,d=D&&Q.map(q=>D(x+q[0],y+q[1]));let t=0;for(const f of P.bands(S))t+=P.spec(M,Q.map(q=>f(x+q[0],y+q[1])-mu),d,wr,wi,V);return t};
+// ---------- 颜色和画布 ----------
+const PAL={ice:['#06222e','#0c4a5e','#1f8aa6','#7fd0e2','#dff1f7','#ffffff'],heat:['#120c0a','#4a1812','#992a1a','#df6a28','#f8c063','#fff6da'],gray:['#0c0c0c','#3a3a3a','#707070','#a6a6a6','#d8d8d8','#ffffff']};for(const k in PAL){const a=PAL[k].map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));PAL[k]=[...Array(256).keys()].map(i=>{const x=i/255*5,j=Math.min(4,x|0),f=x-j;return a[j].map((v,q)=>v+(a[j+1][q]-v)*f)})}
+const FG='#e3f3f8',DIM='#8fb4c2',HOT='#ff2e7e';
+function heat(D,w,h,mask,pc=.99){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),q=[];for(let i=0;i<D.length;i+=3)if(!mask||mask[i])q.push(D[i]);q.sort((a,b)=>a-b);const top=(q[q.length*pc|0]||1e-12)*S.hi/100,lo=S.lo/100,p=PAL[S.pal]||PAL.ice;for(let i=0;i<D.length;i++){const v=Math.max(0,Math.min(1,(D[i]/top-lo)/(1-lo))),k=p[255*Math.sqrt(v)|0];im.data[4*i]=k[0];im.data[4*i+1]=k[1];im.data[4*i+2]=k[2];im.data[4*i+3]=mask&&!mask[i]?0:255}x.putImageData(im,0,0);return c}
+function ctx(id){const c=$(id),W=c.clientWidth,H=c.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!W||!H)return null;if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);x.font='13px "PingFang SC",system-ui,sans-serif';x.lineWidth=1;return{x,W,H}}
+const txt=(x,s,a,b,al='center',col=FG,bl='middle')=>{x.fillStyle=col;x.textAlign=al;x.textBaseline=bl;x.fillText(s,a,b)};
+const line=(x,p,col,w=2,dash=[])=>{x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash);x.stroke();x.setLineDash([])};
+// ---------- 费米面 ----------
+let box=null;
+function drawFS(){const g=ctx('fs');if(!g)return;const{x,W,H}=g,r=R(),s=Math.min(W,H)-14,x0=(W-s)/2,y0=(H-s)/2,N=NG,n=N+1,[wr,wi]=wt(S.E),D=new Float64Array(N*N),mask=S.ext?null:new Uint8Array(N*N),dg=P.gap(S),Q=P.qs(S),M=Q.length,V=S.sl==='none'?0:S.U/M,e=new Float64Array(M),d=dg?new Float64Array(M):null,sub=M>4?2:3;box={r,s,x0,y0};
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const o=j*N+i,kx=-r+2*r*(i+.5)/N,ky=r-2*r*(j+.5)/N;if(mask){if(!inBZ(kx,ky))continue;mask[o]=1}if(d)for(let m=0;m<M;m++)d[m]=dg(kx+Q[m][0],ky+Q[m][1]);let t=0;const q=j*n+i;for(const G of GR)for(let a=0;a<sub;a++)for(let b=0;b<sub;b++){const u=(a+.5)/sub,v=(b+.5)/sub;for(let m=0;m<M;m++){const F=G[m];e[m]=(F[q]*(1-u)+F[q+1]*u)*(1-v)+(F[q+n]*(1-u)+F[q+n+1]*u)*v-mu}t+=P.spec(M,e,d,wr,wi,V)}D[o]=t}
+ x.imageSmoothingEnabled=true;x.drawImage(heat(D,N,N,mask,S.D?.9985:.99),x0,y0,s,s);const X=k=>x0+s*(k+r)/(2*r),Y=k=>y0+s*(r-k)/(2*r);
+ const bz=P.hex(S)?[0,1,2,3,4,5,0].map(i=>[4*PI/3*Math.cos(i*PI/3),4*PI/3*Math.sin(i*PI/3)]):[[1,1],[-1,1],[-1,-1],[1,-1],[1,1]].map(a=>a.map(v=>v*PI));line(x,bz.map(a=>[X(a[0]),Y(a[1])]),'#ffffffaa',1,[5,5]);
+ if(S.ov){x.beginPath();const h=s/N;for(const G of GR){const F=G[0];for(let j=0;j<N;j++)for(let i=0;i<N;i++){if(mask&&!mask[j*N+i])continue;const q=j*n+i,a=F[q]-mu,b=F[q+1]-mu,c=F[q+n+1]-mu,d=F[q+n]-mu,p=[];if(a*b<0)p.push([i+a/(a-b),j]);if(b*c<0)p.push([i+1,j+b/(b-c)]);if(d*c<0)p.push([i+d/(d-c),j+1]);if(a*d<0)p.push([i,j+a/(a-d)]);for(let k=0;k+1<p.length;k+=2){x.moveTo(x0+p[k][0]*h,y0+p[k][1]*h);x.lineTo(x0+p[k+1][0]*h,y0+p[k+1][1]*h)}}}x.strokeStyle=HOT;x.lineWidth=1.5;x.stroke()}
+ const lb=P.hex(S)?[['Γ',0,0],['M',0,2*PI/Q3],['K',4*PI/3,0]]:[['Γ',0,0],['X',PI,0],['M',PI,PI]];x.shadowColor='#000';x.shadowBlur=4;for(const [t,a,b] of lb)txt(x,t,X(a)-(a?10:0),Y(b)+(b?12:0));x.shadowBlur=0;
+ if(S.v==='line'){const p=point();x.beginPath();x.arc(X(p.x),Y(p.y),7,0,7);x.lineWidth=2.5;x.strokeStyle='#fff';x.stroke()}
+ x.shadowColor='#000';x.shadowBlur=4;txt(x,S.E?`ω = ${mv(S.E)}`:'ω = 0（费米能级）',x0+10,y0+18,'left');x.shadowBlur=0}
+// ---------- 能带 ----------
+let bbox=null;
+function drawBand(){const g=ctx('sd');if(!g)return;const{x,W,H}=g,x0=56,y0=10,w=W-x0-14,h=H-y0-26,h6=P.hex(S),PT=h6?[['Γ',0,0],['M',0,2*PI/Q3],['K',2*PI/3,2*PI/Q3],['Γ',0,0]]:[['Γ',0,0],['X',PI,0],['M',PI,PI],['Γ',0,0]],L=[0];for(let i=1;i<4;i++)L.push(L[i-1]+Math.hypot(PT[i][1]-PT[i-1][1],PT[i][2]-PT[i-1][2]));
+ const Kn=240,En=200,D=new Float64Array(Kn*En),Q=P.qs(S),M=Q.length,V=S.sl==='none'?0:S.U/M,dg=P.gap(S),B=P.bands(S),sub=4,ws=[];for(let j=0;j<En;j++){const E=S.W-2*S.W*(j+.5)/En;ws.push([...wt(E),S.occ?1/(Math.exp(Math.min(60,E/(KB*S.T)))+1):1])}
+ for(let i=0;i<Kn;i++)for(let a=0;a<sub;a++){const l=L[3]*(i+(a+.5)/sub)/Kn;let s=1;while(s<3&&L[s]<l)s++;const u=(l-L[s-1])/(L[s]-L[s-1]),kx=PT[s-1][1]+u*(PT[s][1]-PT[s-1][1]),ky=PT[s-1][2]+u*(PT[s][2]-PT[s-1][2]),d=dg&&Q.map(q=>dg(kx+q[0],ky+q[1]));for(const f of B){const e=Q.map(q=>f(kx+q[0],ky+q[1])-mu);for(let j=0;j<En;j++)D[j*Kn+i]+=P.spec(M,e,d,ws[j][0],ws[j][1],V)*ws[j][2]}}
+ x.imageSmoothingEnabled=true;x.drawImage(heat(D,Kn,En),x0,y0,w,h);const Y=e=>y0+h*(S.W-e)/(2*S.W);bbox={y0,h};
+ PT.forEach((p,i)=>{const X=x0+w*L[i]/L[3];if(i%3)line(x,[[X,y0],[X,y0+h]],'#ffffff55',1);txt(x,p[0],X,H-12)});line(x,[[x0,Y(0)],[x0+w,Y(0)]],'#ffffffcc',1,[5,5]);if(S.E&&Math.abs(S.E)<S.W)line(x,[[x0,Y(S.E)],[x0+w,Y(S.E)]],HOT,1.5);
+ for(const e of[S.W,S.W/2,0,-S.W/2,-S.W])txt(x,String(Math.round(e)).replace('-','−'),x0-7,Math.max(y0+7,Math.min(y0+h-7,Y(e))),'right');x.save();x.translate(9,y0+h/2);x.rotate(-PI/2);txt(x,'ω (meV)',0,0,'center',DIM);x.restore()}
+// ---------- 态密度 ----------
+function dos(ws){const Q=P.qs(S),M=Q.length,V=S.sl==='none'?0:S.U/M,dg=P.gap(S),h=P.hex(S),N=(h?150:190)/(M>1?Math.min(2.6,Math.sqrt(M)):1)|0,B=P.bands(S),o=new Float64Array(ws.length);let c=0;for(let i=0;i<N;i++)for(let j=0;j<(h?2*N:N);j++){const k=h?P.toK(1,(i+.5)/N/2,(j+.5)/N/2):[PI*(i+.5)/N,PI*(j+.5)/N],d=dg&&Q.map(q=>dg(k[0]+q[0],k[1]+q[1]));c++;for(const f of B){const e=Q.map(q=>f(k[0]+q[0],k[1]+q[1])-mu);for(let w=0;w<ws.length;w++)o[w]+=P.spec(M,e,d,ws[w][0],ws[w][1],V)}}return o.map(v=>v/c*1000)}
+function drawDOS(){const g=ctx('sd');if(!g)return;const{x,W,H}=g,x0=46,y0=26,w=W-x0-14,h=H-y0-44,n=161,E=[...Array(n).keys()].map(i=>-S.W+2*S.W*i/(n-1)),D=dos(E.map(e=>wt(e))),mx=Math.max(...D)*1.08,X=e=>x0+w*(e+S.W)/(2*S.W),Y=v=>y0+h*(1-v/mx),p=[...E].map((e,i)=>[X(e),Y(D[i])]);
+ x.beginPath();x.moveTo(x0,y0+h);p.slice(0,81).forEach(q=>x.lineTo(...q));x.lineTo(X(0),y0+h);x.fillStyle='#1f8aa6';x.fill();line(x,p,'#dff1f7');line(x,[[X(0),y0],[X(0),y0+h]],HOT,1.5);line(x,[[x0,y0+h],[x0+w,y0+h]],DIM,1);
+ for(const e of[-S.W,-S.W/2,0,S.W/2,S.W])txt(x,String(Math.round(e)).replace('-','−'),Math.max(x0+14,Math.min(x0+w-16,X(e))),y0+h+13);const st=10**Math.floor(Math.log10(mx/2)),tk=mx/st>5?5*st:mx/st>2?2*st:st;for(let v=0;v<mx;v+=tk)txt(x,+v.toFixed(3),x0-6,Y(v),'right',DIM);txt(x,'态密度（每个自旋，1/eV）',x0-38,12,'left',DIM);txt(x,'ω (meV)',x0+w/2,H-10,'center',DIM)}
+// ---------- 谱线 ----------
+function point(){const h=P.hex(S);let a=S.px===null?(h?PI*.75:PI*.45):S.px,b=S.px===null?(h?0:PI*.45):S.py,best=null;for(const f of P.bands(S)){let x=a,y=b,ok=false;for(let i=0;i<40;i++){const e=f(x,y)-mu,gx=(f(x+1e-4,y)-f(x-1e-4,y))/2e-4,gy=(f(x,y+1e-4)-f(x,y-1e-4))/2e-4,g=gx*gx+gy*gy;if(Math.abs(e)<1e-6){ok=true;break}if(g<1e-6)break;const s=Math.min(1,.25*Math.sqrt(g)/Math.abs(e));x-=s*e*gx/g;y-=s*e*gy/g}const d=Math.hypot(x-a,y-b);if(ok&&d<1.6&&(!best||d<best.d)){const gx=f(x+1e-4,y)-f(x-1e-4,y),gy=f(x,y+1e-4)-f(x,y-1e-4),g=Math.hypot(gx,gy)||1;best={x,y,nx:gx/g,ny:gy/g,d,on:true}}}return best||{x:a,y:b,nx:1,ny:0,on:false}}
+function drawLine(){const g=ctx('sd');if(!g)return;const{x,W,H}=g,p=point(),x0=44,w=W-x0-16,hh=H/3,C='#7fd0e2',strip=(k,t,pts,lab,col)=>{const y=hh*k+28,h=hh-48;line(x,[[x0,y+h],[x0+w,y+h]],DIM,1);line(x,pts.map(q=>[x0+w*q[0],y+h*(1-q[1])]),col,2);txt(x,t,x0-34,hh*k+10,'left');lab.forEach(([u,s])=>txt(x,s,Math.max(x0+8,Math.min(x0+w-18,x0+w*u)),y+h+11,'center',DIM));return{y,h}};
+ const nor=a=>{const m=Math.max(...a)||1;return a.map(v=>v/m)},n=301,[wr,wi]=wt(S.E),q=[...Array(n).keys()].map(i=>-.35+.7*i/(n-1));
+ strip(0,`动量方向：沿费米线的法线切过去，ω = ${S.E?mv(S.E):0}`,nor(q.map(k=>Ak(p.x+k*p.nx,p.y+k*p.ny,wr,wi))).map((v,i)=>[i/(n-1),v]),[[0,'−0.35'],[.5,p.on?'k_F':'选中的点'],[1,'0.35 /a']],C);
+ strip(1,'能量方向：动量停在这一点',nor(q.map(k=>Ak(p.x,p.y,...wt(k/.35*S.W)))).map((v,i)=>[i/(n-1),v]),[[0,'−'+S.W],[.5,'0'],[1,S.W+' meV']],C);
+ const z=q.map((_,i)=>{const e=10**(-3+5*i/(n-1));return[i/(n-1),1/(1-sg0(e)[0]/e)]}),b=strip(2,'准粒子重量 Z：能量越往左越低（T = 0，对数轴）',z,[[0,'0.001'],[.4,'0.1'],[.8,'10'],[1,'100 meV']],HOT);txt(x,'1',x0-6,b.y,'right',DIM);txt(x,'0',x0-6,b.y+b.h,'right',DIM)}
+// ---------- STM ----------
+function drawSTM(){const g=ctx('sd');if(!g)return;const{x,W,H}=g;if(MAT[S.mat].fix||MAT[S.mat].lat==='hc'){txt(x,'STM 只算了单带的材料，请换铜基、镍基或自己搭。',W/2,H/2);return}
+ const k=[kp(),S.n,S.D,S.gs,S.g,S.al,S.T,S.G0,S.E,S.Ui].join();if(k!==stmk){stmk=k;stm=P.qpi(S,mu,sg)}const N=stm.N,h=P.hex(S),s=Math.min(W,H-26),n=300,D=new Float64Array(n*n),mask=new Uint8Array(n*n).fill(1),x0=(W-s)/2;
+ if(S.ft){const m=128,a=new Float64Array(m*m),b=new Float64Array(m*m);for(let i=-64;i<64;i++)for(let j=-64;j<64;j++)a[((i+m)%m)*m+(j+m)%m]=(i||j)?stm.d[((i+N)%N)*N+(j+N)%N]*Math.cos(PI*i/128)**2*Math.cos(PI*j/128)**2:0;P.fft(a,b,m);const r=h?4*PI/3:PI;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const kx=-r+2*r*(i+.5)/n,ky=r-2*r*(j+.5)/n;if(!inBZ(kx,ky)){mask[j*n+i]=0;continue}const u=kx,v=h?kx/2+Q3*ky/2:ky,p=((Math.round(u/2/PI*m)%m)+m)%m,q=((Math.round(v/2/PI*m)%m)+m)%m;D[j*n+i]=Math.hypot(a[p*m+q],b[p*m+q])}x.drawImage(heat(D,n,n,mask),x0,0,s,s);txt(x,'q',x0+s/2+10,s/2)}
+ else{const L=20.5;let mx=0;for(let i=-20;i<=20;i++)for(let j=-20;j<=20;j++)if(Math.abs(i)+Math.abs(j)>2)mx=Math.max(mx,Math.abs(stm.d[((i+N)%N)*N+(j+N)%N])*Math.sqrt(Math.hypot(i,j)));const am=mx||1;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const X=-L+2*L*(i+.5)/n,Y=L-2*L*(j+.5)/n;const b=h?Y*2/Q3:Y,a=h?X-b/2:X;let bi=0,bj=0,bd=9;for(const u of[Math.floor(a),Math.floor(a)+1])for(const v of[Math.floor(b),Math.floor(b)+1]){const dx=u+(h?v/2:0)-X,dy=v*(h?Q3/2:1)-Y,q=dx*dx+dy*dy;if(q<bd){bd=q;bi=u;bj=v}}const r=Math.max(1,Math.hypot(X,Y)),v=stm.d[((bi%N)+N)%N*N+((bj%N)+N)%N]*Math.sqrt(r)/am;D[j*n+i]=Math.max(0,.5+.5*Math.max(-1,Math.min(1,v)))**1.6*Math.exp(-bd*2.2)}x.drawImage(heat(D,n,n),x0,0,s,s)}
+ txt(x,S.ft?'q 空间，中心是 q = 0，边是布里渊区':'一个杂质周围 41×41 个格点，每点是一个原子',W/2,H-11,'center',DIM)}
+// ---------- 界面 ----------
+function sync(){const m=MAT[S.mat],hx=m.lat;for(const [id,,,a,b,,,f] of CT){const e=$(id);if(id==='n')e.max=cnt?cnt.nb*2-.04:1.96;e.value=S[id];$('o-'+id).textContent=f(S[id])}for(const [id] of CK)$(id).checked=S[id];$('mat').value=S.mat;$('pal').value=S.pal;
+ const src=$('src');src.textContent=m.s+'。';if(m.u){const a=document.createElement('a');a.href=m.u;a.textContent='原文';src.append(a)}
+ for(const i of['t','t1','t2','t3'])$('r-'+i).hidden=!!m.fix||(i==='t2'&&hx==='hc')||(i==='t3'&&hx!=='sq');$('gs').hidden=!S.D||hx!=='sq';for(const b of $('gs').children)b.setAttribute('aria-pressed',b.dataset.g===S.gs);
+ const l=SL[hx];$('g-sl').hidden=!l;if(l){if(!l.some(a=>a[0]===S.sl))S.sl='none';$('sl').innerHTML=l.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('');$('sl').value=S.sl}$('r-U').hidden=S.sl==='none';$('g-stm').hidden=S.v!=='stm';
+ $('figs').dataset.v=S.v;for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===S.v)}
+const info=()=>{const z=P.z0(S.g,S.al),f=S.n/2/(cnt.nb),z1=z?`Z = ${f2(z)}`:'Z → 0，没有准粒子';return`电子占满 ${Math.round(f*100)}% 的态；零温下费米面处 ${z1}。${tip}`};
+let rq=0,tm=0;const SIDE={band:drawBand,dos:drawDOS,line:drawLine,stm:drawSTM};
+function draw(){rq=0;prep();sync();$('say').textContent=info();drawFS();const v=S.v==='fs'?'band':S.v;clearTimeout(tm);if(v==='dos'||v==='stm')tm=setTimeout(SIDE[v],60);else SIDE[v]();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+const go=()=>{rq||=requestAnimationFrame(draw)};
+for(const [id] of CT)$(id).addEventListener('input',e=>{S[id]=+e.target.value;$('o-'+id).textContent=CT.find(a=>a[0]===id)[7](S[id]);go()});
+for(const [id] of CK)$(id).addEventListener('change',e=>{S[id]=e.target.checked;go()});
+$('mat').addEventListener('change',e=>{preset(e.target.value);tip='';go()});for(const i of['sl','pal'])$(i).addEventListener('change',e=>{S[i]=e.target.value;go()});
+$('gs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.gs=b.dataset.g;go()}});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.v=b.dataset.t;go()}});
+$('tries').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const t=TRY[b.dataset.i];t[1]();tip=t[2];go()}});
+$('reset').addEventListener('click',()=>{S={...DEF};preset('bi');tip='';go()});
+$('fs').addEventListener('click',e=>{if(!box)return;const b=$('fs').getBoundingClientRect(),x=(e.clientX-b.left-box.x0)/box.s,y=(e.clientY-b.top-box.y0)/box.s;if(x<0||x>1||y<0||y>1)return;S.px=(2*x-1)*box.r;S.py=(1-2*y)*box.r;S.v='line';go()});
+$('sd').addEventListener('click',e=>{if(S.v!=='band'&&S.v!=='fs'||!bbox)return;const b=$('sd').getBoundingClientRect(),v=S.W*(1-2*(e.clientY-b.top-bbox.y0)/bbox.h);S.E=Math.max(-500,Math.min(500,Math.round(v)));go()});
+if(matchMedia('(min-width:760px)').matches&&S.v==='fs')S.v='band';
+const ro=new ResizeObserver(go);ro.observe($('figs'));try{if(!localStorage.getItem(KEY))preset('bi')}catch{preset('bi')}go();
+}
+</script>
+</body>
+</html>
